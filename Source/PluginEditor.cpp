@@ -340,7 +340,7 @@ PikkufmEditor::PikkufmEditor (PikkufmProcessor& p) : AudioProcessorEditor (p), p
     buttonRow (id::alg, "", btnTeal, algNames());
     buttonRow (id::fmType, "", btnOrange, fmTypeNames());
     buttonRow (id::carrier, "", btnPurple, carrierNames());
-    fader (id::pdDepth, "SYVYYS", true).s.setTooltip (u8 ("PD-syvyys: kuinka paljon kantajan vaihetta vääristetään (CZ-henkinen)."));
+    fader (id::pdDepth, "SYVYYS", true).s.setTooltip (u8 ("PD-syvyys: kuinka paljon kantajan vaihetta vääristetään (CZ-henkinen). Toimii vain, kun kantajaksi on valittu PD-aalto (SAHA, KANTTI, PULSSI tai RESO); SINI-kantajalla säädin on himmennetty."));
     fader (id::pdEnv, "VERHO", true).s.setTooltip (u8 ("PD seuraa operaattori 2:n verhoa tämän verran (CZ:n DCW-verho)."));
 
     for (int o = 0; o < 3; ++o)
@@ -355,8 +355,8 @@ PikkufmEditor::PikkufmEditor (PikkufmProcessor& p) : AudioProcessorEditor (p), p
     }
     fader (id::feedback, "FB").s.setTooltip (u8 ("Operaattori 3:n takaisinkytkentä: sini → saha → kohina."));
 
-    fader (id::bright, "KIRKKAUS", true).s.setTooltip (u8 ("Kaikkien modulaatioindeksien määrä yhdellä nupilla."));
-    fader (id::punch, "ISKU", true).s.setTooltip (u8 ("Modulaattorien verhot: + lyhyempi ja napakampi isku, − pidempi."));
+    fader (id::bright, "KIRKKAUS", true).s.setTooltip (u8 ("Kaikkien modulaatioindeksien määrä yhdellä nupilla. Vaikuttaa myös takaisinkytkentään, PD-syvyyteen ja additiivisissa algoritmeissa ylempien kantajien tasoon."));
+    fader (id::punch, "ISKU", true).s.setTooltip (u8 ("+ = napakka isku: modulaatio hyppää alussa ylös ja modulaattorien verhot lyhenevät. − = pehmeä, turpoava alku: kaikkien operaattorien attack hidastuu ja modulaattorien verhot pitenevät."));
     fader (id::velBright, u8 ("VEL→KIRK."), true).s.setTooltip (u8 ("Lyöntivoima kirkastaa ääntä (modulaattorien taso)."));
     fader (id::soft, "PEHMEYS", true).s.setTooltip (u8 ("Pyöristää ääntä: pehmeämpi yläpää ja vähemmän modulaatiota."));
 
@@ -390,11 +390,17 @@ void PikkufmEditor::timerCallback()
     }
     for (auto& s : switches) s->b->setToggleState (get (s->pid) > 0.5f, dontSendNotification);
     algView.setAlg ((int) get (pf::id::alg), (int) get (pf::id::fmType), (int) get (pf::id::carrier));
+    // PD vaikuttaa vain PD-kantajiin: himmennetään, kun kantaja on SINI
+    const bool pdOn = (int) std::lround (get (pf::id::carrier)) != 0;
+    for (const char* pid : { pf::id::pdDepth, pf::id::pdEnv })
+        if (auto* f = byId[pid]) { f->s.setAlpha (pdOn ? 1.0f : 0.35f); }
     const String l1 = String (proc.getCurrentProgram() + 1).paddedLeft ('0', 2) + " " + proc.getProgramName (proc.getCurrentProgram()).toUpperCase();
     String l2 = "ALG" + String ((int) get (pf::id::alg) + 1) + " " + pf::fmTypeNames()[(int) get (pf::id::fmType)];
     if (lastPid.isNotEmpty())
         if (auto* rp = proc.apvts.getParameter (lastPid))
-            l2 = rp->getName (16).toUpperCase() + "  " + rp->getCurrentValueAsText();
+            l2 = (! pdOn && (lastPid == pf::id::pdDepth || lastPid == pf::id::pdEnv))
+                     ? String ("PD: VALITSE KANTAJA")
+                     : rp->getName (16).toUpperCase() + "  " + rp->getCurrentValueAsText();
     lcd.setLines (l1, l2);
     for (auto& s : steppers) repaint (s->lcdArea);
 }

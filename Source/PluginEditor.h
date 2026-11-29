@@ -3,6 +3,7 @@
 #include <functional>
 #include <map>
 #include "PluginProcessor.h"
+#include "ui/Tooltip.h"
 
 // 80-luvun lopun / 90-luvun alun digitaalisyntikan henkeen: ruskeanharmaa paneeli,
 // kellertävänvihreä taustavalaistu LCD, kalvonäppäimet LEDeillä ja pystyliukusäätimet.
@@ -16,6 +17,9 @@ public:
     void drawButtonBackground (juce::Graphics&, juce::Button&, const juce::Colour&, bool over, bool down) override;
     void drawButtonText (juce::Graphics&, juce::TextButton&, bool over, bool down) override;
     juce::Font getSliderPopupFont (juce::Slider&) override;
+    juce::Rectangle<int> getTooltipBounds (const juce::String& t, juce::Point<int> p, juce::Rectangle<int> a) override
+        { return kh::ui::tooltipBounds (t, p, a); }
+    void drawTooltip (juce::Graphics& g, const juce::String& t, int w, int h) override { kh::ui::drawTooltip (*this, g, t, w, h); }
 };
 
 // LCD-näyttö (pistematriisi)

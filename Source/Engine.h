@@ -201,7 +201,7 @@ public:
     {
         prepareBlock();
         const double vol = std::pow (10.0, p.volumeDb / 20.0) * 0.36;
-        const double softA = 1.0 - std::exp (-2.0 * kPi * std::min (0.45 * fs, 20000.0 * std::pow (2.0, -3.6 * p.soft)) / fs);
+        const double softA = 1.0 - std::exp (-2.0 * kPi * std::min (0.45 * fs, 20000.0 * std::pow (2.0, -4.6 * p.soft)) / fs);
         const double qn = arpQuarters (p.arpRate);
         const double dPpq = bpm / 60.0 / fs;
         for (int i = 0; i < n; ++i)
@@ -310,7 +310,10 @@ private:
         {
             const auto& o = p.op[j];
             const double m = isCarrier[j] ? 1.0 : punchMul;
-            kA[j] = 1.0 - std::exp (-1.0 / (std::max (0.0005, (double) o.a * (isCarrier[j] ? 1.0 : std::min (1.0, punchMul))) * fs2 * 0.3));
+            // Isku −: myös kantajien attack hidastuu (turpoava alku), Isku +: modulaattorien attack nopeutuu
+            double att = (double) o.a * (isCarrier[j] ? 1.0 : std::min (1.0, punchMul));
+            if (p.punch < 0.0f) att = std::max (att * punchMul, 0.2 * (double) -p.punch);
+            kA[j] = 1.0 - std::exp (-1.0 / (std::max (0.0005, att) * fs2 * 0.3));
             kD[j] = 1.0 - std::exp (-1.0 / (std::max (0.003, (double) o.d * m) * fs2 * 0.25));
             kR[j] = 1.0 - std::exp (-1.0 / (std::max (0.003, (double) o.r) * fs2 * 0.25));
         }
@@ -404,7 +407,17 @@ private:
         }
         const Alg& A = algorithm (p.alg);
         const double velMod = 1.0 - p.velBright + p.velBright * v.vel;
-        const double idxMul = p.bright * velMod * (1.0 - 0.3 * p.soft) * (1.0 + p.lfoIndex * lfo * lfoFade);
+        // Isku +: modulaatioindeksi hyppää alussa ylös ja palaa ~40 ms:ssa (napakka, kirkas isku)
+        const double punchT = p.punch > 0.0f ? 1.0 + 3.0 * p.punch * std::exp (-v.tOn / 0.04) : 1.0;
+        const double idxMul = p.bright * velMod * (1.0 - 0.5 * p.soft) * punchT * (1.0 + p.lfoIndex * lfo * lfoFade);
+        // Kirkkaus vaikuttaa myös kantajiin, joiden suhde on yli 1 (additiiviset algoritmit) ja takaisinkytkentään
+        double carTilt[3] = { 1.0, 1.0, 1.0 };
+        if (p.bright != 1.0f)
+            for (int j = 0; j < 3; ++j)
+            {
+                const double r = f[j] / f0;
+                if (isCarrier[j] && r > 1.01) carTilt[j] = std::pow (std::max (0.02, (double) p.bright), 0.8 * std::log2 (r));
+            }
         const double velCar = 0.3 + 0.7 * v.vel;
         bool any = false;
 
@@ -439,7 +452,7 @@ private:
                         default: phIn += pmIn; break;
                     }
                 }
-                if (j == 2 && p.feedback > 0) phIn += p.feedback * 0.35 * (v.fb1 + v.fb2);
+                if (j == 2 && p.feedback > 0) phIn += p.feedback * std::min (2.0f, p.bright) * 0.35 * (v.fb1 + v.fb2);
                 double w;
                 if (j == 0 && p.carrier != cSine)
                 {
@@ -448,7 +461,7 @@ private:
                 }
                 else w = wave (p.op[j].wave, phIn);
                 const double lvl = p.op[j].level;
-                y[j] = isCarrier[j] ? w * e[j] * lvl * velCar
+                y[j] = isCarrier[j] ? w * e[j] * lvl * velCar * carTilt[j]
                                     : w * e[j] * lvl * lvl * idxMul;       // modulaattori: taso^2 = luontevampi säätö
                 if (j == 2) { v.fb2 = v.fb1; v.fb1 = w * e[j]; }
                 v.ph[j] += inc;

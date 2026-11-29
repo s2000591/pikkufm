@@ -29,7 +29,8 @@ inline const juce::StringArray& lfoShapeNames() { static const juce::StringArray
 inline const juce::StringArray& arpModeNames() { static const juce::StringArray n { "YLOS", "ALAS", "YLOS-ALAS", "SATUNNAINEN", "SOITETTU" }; return n; }
 inline const juce::StringArray& arpRateNames() { static const juce::StringArray n { "1/4", "1/8", "1/8T", "1/16", "1/16T", "1/32" }; return n; }
 inline const juce::StringArray& filtNames() { static const juce::StringArray n { "POIS", "KATKARAPU", "KUMIANKKA" }; return n; }
-inline const juce::StringArray& distNames() { static const juce::StringArray n { "RAT", "OVERDRIVE", "FUZZ", "TAITTAJA", "MURSKA" }; return n; }
+inline const juce::StringArray& distNames() { static const juce::StringArray n { "RAT", "OVERDRIVE", "FUZZ", "TAITTAJA", "MURSKA",
+                                                                         "TS808", "BIG MUFF", "DS-1", "DIST+", "FUZZ FACE", "OCTAVIA", "HM-2", "KLON" }; return n; }
 
 inline juce::AudioProcessorValueTreeState::ParameterLayout createLayout()
 {

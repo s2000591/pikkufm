@@ -23,7 +23,7 @@ if(NOT EXISTS ${KIRJASTO}/KhFilters.h)
 endif()
 
 juce_add_plugin(Pikkufm
-    COMPANY_NAME "s2000591"
+    COMPANY_NAME "Attic Workshop"
     PRODUCT_NAME "Pikkufm"
     IS_SYNTH TRUE
     NEEDS_MIDI_INPUT TRUE

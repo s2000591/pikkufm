@@ -8,6 +8,10 @@ Kolmen operaattorin FM-syntikka (VST3 + Standalone, Windows), jonka ulkoasu on 8
 
 3 operaattoria (6 algoritmia) → pehmeys → suodin (Katkarapu / Kumiankka) → särö → jousikaiku → turvaketju
 
+## Uutta 0.1.3
+
+Uudempi kirjasto, jossa suodin ja särö ovat paremmin ylinäytteistettyjä. Tehdaspreseteissä taajuuskaistat pysyivät 0,3 dB:n sisällä, ja ääni tulee 23–40 näytettä (enintään 0,8 ms) myöhemmin. Kuorma on suunnilleen ennallaan. Ei kokeiltu DAWissa eikä kuunneltu.
+
 ## Säätimet
 
 | Osio | Säätimet | Selitys |
